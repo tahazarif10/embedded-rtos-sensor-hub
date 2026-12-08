@@ -58,6 +58,6 @@ this codec-only change.
 - [x] host-side Python decoder and golden-frame fixture
 - [x] Twister tests for queue saturation, sink failure, invalid input, and empty queue
 - [x] host-side decoder unit tests
-- [ ] hosted Twister, host-decoder, and regression CI evidence
+- [x] hosted Twister, host-decoder, and regression CI evidence
 
 Physical UART, DMA, electrical behavior, and hardware qualification remain in v0.4.

@@ -18,7 +18,7 @@ Physical I2C/SPI timing, sensor accuracy, ISR latency, hardware-watchdog behavio
 
 **v0.2 driver boundary and bus-fault recovery — complete**  
 **v0.3 standalone frame codec — complete**  
-**v0.3.1 bounded telemetry transport — implemented on feature branch; hosted CI pending**
+**v0.3.1 bounded telemetry transport — hosted CI passed (26/26 Twister cases); maintainer review pending**
 
 Verified engineering scope:
 

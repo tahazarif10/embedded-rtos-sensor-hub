@@ -141,7 +141,7 @@ accuracy, hardware watchdog behavior, board-level recovery, or safety certificat
 
 ## v0.3.1 — Bounded telemetry transport (PR branch)
 
-Status: **implemented; hosted CI pending**.
+Status: **hosted CI passed; maintainer review pending**.
 
 Local verification performed before Zephyr integration:
 
@@ -153,5 +153,22 @@ Local verification performed before Zephyr integration:
 The local shim is not a substitute for Zephyr Twister. The PR adds five native_sim
 ztest cases and a dedicated host-decoder CI job; hosted build, Twister, and
 host-decoder results must pass before this milestone is considered verified.
+
+No physical UART, DMA, board-level timing, or hardware behavior is claimed.
+
+### Hosted PR validation — PR #8
+
+| Gate | Result |
+| --- | --- |
+| Native simulator application build | PASS |
+| Producer-stall injection build | PASS |
+| Transient bus-fault injection build | PASS |
+| Twister configurations | 3 / 3 passed |
+| Twister test cases | 26 / 26 passed |
+| Twister warnings | 0 |
+| Host decoder unit tests | 9 / 9 passed |
+| Golden-frame decoder CLI | PASS |
+
+[GitHub Actions run #48105635401](https://github.com/tahazarif10/embedded-rtos-sensor-hub/actions/runs/48105635401)
 
 No physical UART, DMA, board-level timing, or hardware behavior is claimed.
