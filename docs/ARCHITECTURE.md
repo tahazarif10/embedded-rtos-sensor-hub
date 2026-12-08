@@ -12,19 +12,19 @@ handling.
 | --- | --- | --- |
 | Temperature producer | Acquire deterministic temperature samples | thread + semaphore + driver boundary |
 | Vibration producer | Acquire vibration samples / inject stall or bus fault | thread + semaphore + driver boundary |
-| Acquisition driver | Serialize access, retry transient reads, validate sample integrity | \`k_mutex\` + bounded retry policy |
-| Simulated temperature bus | Model an I2C-style device/register transaction | bus abstraction, device \`0x48\`, register \`0x00\` |
-| Simulated vibration bus | Model an SPI-style device/register transaction | bus abstraction, device \`0x01\`, register \`0x10\` |
-| Sample pipeline | Bound producer/consumer buffering | \`k_msgq\` |
+| Acquisition driver | Serialize access, retry transient reads, validate sample integrity | `k_mutex` + bounded retry policy |
+| Simulated temperature bus | Model an I2C-style device/register transaction | bus abstraction, device `0x48`, register `0x00` |
+| Simulated vibration bus | Model an SPI-style device/register transaction | bus abstraction, device `0x01`, register `0x10` |
+| Sample pipeline | Bound producer/consumer buffering | `k_msgq` |
 | Consumer | Update shared health/telemetry state | thread |
-| Shared state | Protect metrics and last-seen data | \`k_mutex\` |
+| Shared state | Protect metrics and last-seen data | `k_mutex` |
 | Supervisor | Detect stale producer heartbeats | thread + software watchdog logic |
 | Telemetry | Emit health and acquisition metrics | thread |
 
 ## Acquisition boundary
 
 Producer threads no longer construct samples directly from generated values.
-They call \`sensor_hub_driver_read()\`, which owns the acquisition contract:
+They call `sensor_hub_driver_read()`, which owns the acquisition contract:
 
 1. map a sensor ID to an explicit simulated bus request
 2. serialize the driver transaction with a mutex
@@ -33,7 +33,7 @@ They call \`sensor_hub_driver_read()\`, which owns the acquisition contract:
 5. validate per-sensor sequence continuity
 6. reject timestamp regressions
 7. decode the fixed 32-bit little-endian sample value
-8. emit a validated fixed-size \`sensor_hub_sample\`
+8. emit a validated fixed-size `sensor_hub_sample`
 
 The sequence checker deliberately resynchronizes after a detected gap so one bad
 sample does not generate an unbounded cascade of later sequence errors. A
@@ -41,7 +41,7 @@ regressed timestamp is rejected without replacing the last accepted timestamp.
 
 ## Telemetry frame codec boundary
 
-The standalone v0.3 codec serializes one \`sensor_hub_sample\` into a versioned,
+The standalone v0.3 codec serializes one `sensor_hub_sample` into a versioned,
 fixed-size binary frame. It is a separate boundary from acquisition:
 
 - acquisition continues to decode simulated bus payloads as little-endian
@@ -69,7 +69,7 @@ The verified v0.2 failure model covers:
 - stale heartbeat: supervisor transitions the sensor to stale and counts the transition
 - recovery: a fresh sample clears the stale state
 - transient bus failures: bounded retries recover when the simulated bus becomes healthy
-- exhausted bus retries: acquisition fails and increments \`failed_reads\`
+- exhausted bus retries: acquisition fails and increments `failed_reads`
 - sequence gaps: rejected with integrity accounting, then tracking resynchronizes
 - timestamp regression: rejected without accepting the regressed time baseline
 
@@ -85,7 +85,7 @@ performed by the codec.
 
 ## Concurrency
 
-Each sensor driver owns a \`k_mutex\`, so bus transactions and driver statistics are
+Each sensor driver owns a `k_mutex`, so bus transactions and driver statistics are
 serialized even if future producers share a driver instance. Hub metrics use a
 separate mutex, keeping acquisition synchronization independent from consumer and
 telemetry state synchronization.
