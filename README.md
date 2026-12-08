@@ -35,7 +35,7 @@ Verified engineering scope:
 - per-sensor sequence continuity validation with resynchronization
 - timestamp-regression rejection without poisoning the later valid baseline
 - deterministic producer-stall and transient bus-fault injection
-- 12/12 v0.2 baseline Twister cases; v0.3.1 adds five transport regression cases (full PR CI pending)
+- 21/21 existing v0.3 codec baseline Twister cases; v0.3.1 adds five transport regression cases (full PR CI pending)
 - GitHub Actions verification on the PR and merged `main`
 - fixed-size application messages and no application data-path heap allocation
 
