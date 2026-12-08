@@ -39,6 +39,26 @@ The sequence checker deliberately resynchronizes after a detected gap so one bad
 sample does not generate an unbounded cascade of later sequence errors. A
 regressed timestamp is rejected without replacing the last accepted timestamp.
 
+## Telemetry frame codec boundary
+
+The standalone v0.3 codec serializes one `sensor_hub_sample` into a versioned,
+fixed-size binary frame. It is a separate boundary from acquisition:
+
+- acquisition continues to decode simulated bus payloads as little-endian
+- telemetry serialization uses the documented big-endian wire representation
+- runtime sensor enum values are mapped to explicit stable wire identifiers
+- CRC-16/CCITT-FALSE detects accidental frame corruption
+- caller-owned buffers and a fixed 19-byte local frame avoid heap allocation
+- encoder and decoder APIs define atomic failure behavior
+
+The version 1 format is exactly 19 bytes; the 32-byte maximum is a policy
+ceiling and does not permit extended version 1 frames. See
+[Telemetry Frame Format](TELEMETRY_FRAME.md) for the byte layout, CRC coverage,
+rollover rules, and error contracts.
+
+The codec does not add UART, DMA, a telemetry queue, backpressure, or runtime
+integration. Those remain separate milestones.
+
 ## Failure model
 
 The verified v0.2 failure model covers:
@@ -53,11 +73,15 @@ The verified v0.2 failure model covers:
 - sequence gaps: rejected with integrity accounting, then tracking resynchronizes
 - timestamp regression: rejected without accepting the regressed time baseline
 
+The v0.3 codec adds rejection of malformed frame headers, unsupported versions,
+unknown wire sensor IDs, and CRC mismatches without mutating caller output.
+
 ## Memory behavior
 
 The application data path uses statically allocated Zephyr kernel objects,
-fixed-size messages, and fixed driver state. No heap allocation is performed by
-the sensor-hub application code.
+fixed-size messages, and fixed driver state. The telemetry codec uses a fixed
+19-byte stack buffer and caller-provided output storage. No heap allocation is
+performed by the codec.
 
 ## Concurrency
 

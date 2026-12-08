@@ -1,0 +1,8 @@
+tests:
+  sensor_hub.telemetry_frame:
+    platform_allow:
+      - native_sim
+    tags:
+      - sensor_hub
+      - telemetry
+      - codec

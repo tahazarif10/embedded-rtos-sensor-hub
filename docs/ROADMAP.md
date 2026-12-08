@@ -24,14 +24,20 @@
 - [x] expanded ztest/Twister regression suite
 - [x] hosted PR and merged-main CI evidence
 
-## v0.3 — Telemetry transport
+## v0.3 — Telemetry frame codec (codec-only increment)
 
-- [ ] bounded versioned telemetry frame format
-- [ ] UART-style transport adapter
-- [ ] backpressure/drop accounting
-- [ ] deterministic queue-pressure injection
-- [ ] host-side decoder and replay fixture
-- [ ] encode/decode/integrity tests
+- [x] bounded versioned telemetry frame format
+- [x] explicit stable wire sensor-ID mapping
+- [x] CRC-16/CCITT-FALSE validation
+- [x] atomic encoder and output-preserving decoder contracts
+- [x] signed-value and unsigned-rollover boundary tests
+- [x] malformed-frame and exact-length rejection tests
+- [x] hosted `native_sim` builds and Twister evidence
+
+This v0.3 increment is deliberately limited to a standalone serialization codec.
+UART, backpressure/drop accounting, queue-pressure injection, host-side replay,
+and runtime integration are not included and must not be marked complete by
+this codec-only change.
 
 ## v0.4 — Hardware qualification
 

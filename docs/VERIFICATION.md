@@ -63,7 +63,7 @@ The merged-main hosted gates verified all of the following:
 - vibration acquisition maps to a simulated SPI-style device/register request
 - fixed 32-bit little-endian values are decoded into sensor samples
 - two transient bus failures recover when the configured retry budget is two
-- retry exhaustion returns the bus failure and increments failure accounting
+- retry exhaustion returns the bus failure and increments `failed_reads`
 - transfer attempts and retry attempts are counted independently
 - sequence gaps are rejected and tracking resynchronizes for the next valid sample
 - timestamp regressions are rejected without accepting the regressed timestamp as the new baseline
@@ -75,6 +75,45 @@ The application producer threads now acquire samples through the driver boundary
 The deterministic bus-fault Kconfig variant injects transient vibration-bus read
 failures, and telemetry exposes transfer, retry, and failed-read counters alongside
 the existing hub metrics.
+
+## v0.3 — Standalone telemetry frame codec
+
+Status: **complete — codec-only increment**
+
+Verified implementation:
+
+- PR: [#7 — feat: add bounded telemetry frame codec](https://github.com/tahazarif10/embedded-rtos-sensor-hub/pull/7)
+- PR CI: [#48029961334](https://github.com/tahazarif10/embedded-rtos-sensor-hub/actions/runs/48029961334) — **success**
+- Zephyr **v4.4.2**
+- `native_sim/native` with the host GNU toolchain
+
+The hosted PR workflow verified:
+
+- normal `native_sim` application build — passed
+- deterministic producer-stall build — passed
+- deterministic transient bus-fault build — passed
+- Twister: **2/2 test configurations passed**
+- Twister: **21/21 executed test cases passed (100%)**
+- **0 failed and 0 errored; Twister reported no warnings**
+- The three application builds each emitted Zephyr's CMake warning that `__ASSERT()` statements are globally enabled; this is expected with the project's assertion-enabled configuration.
+
+### Codec contract verified by tests
+
+- exact 19-byte version 1 frame and explicit 32-byte maximum policy ceiling
+- stable wire sensor IDs independent of runtime enum values
+- big-endian sequence, timestamp, and signed sample-value fields
+- CRC-16/CCITT-FALSE standard check vector (`123456789` → `0x29B1`)
+- independent golden-frame encoder and decoder checks
+- signed 32-bit minimum/maximum and negative-value round trips
+- unsigned sequence/timestamp rollover bit-pattern preservation
+- rejection of malformed magic, declared length, unsupported version, unknown sensor ID, and CRC corruption
+- exact-length enforcement, including rejection of all non-19-byte lengths
+- encoder destination remains unchanged on failure
+- decoder output remains unchanged on failure
+
+This increment is a standalone codec. It does not add UART, DMA, a telemetry
+queue, backpressure, host-side replay, runtime transport integration, or physical
+hardware qualification.
 
 ## Implementation evidence
 
