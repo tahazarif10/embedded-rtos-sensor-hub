@@ -46,3 +46,18 @@ this codec-only change.
 - [ ] physical sensor or loopback interface
 - [ ] measured timing evidence
 - [ ] fault/recovery evidence on hardware
+
+## v0.3.1 — Bounded telemetry transport extension
+
+- [x] fixed-capacity eight-frame telemetry queue using static storage
+- [x] non-blocking enqueue and explicit queue-drop accounting
+- [x] exact queue-depth and high-watermark metrics
+- [x] semaphore-driven single-consumer sink processing
+- [x] UART-style byte-sink callback boundary (simulated sink only)
+- [x] sink-failure accounting without corrupting subsequent frames
+- [x] host-side Python decoder and golden-frame fixture
+- [x] Twister tests for queue saturation, sink failure, invalid input, and empty queue
+- [x] host-side decoder unit tests
+- [ ] hosted Twister, host-decoder, and regression CI evidence
+
+Physical UART, DMA, electrical behavior, and hardware qualification remain in v0.4.

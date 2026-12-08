@@ -3,10 +3,12 @@
 ## Scope
 
 This document specifies the standalone, bounded serialization format used to
-encode one sensor-hub sample for storage or a future transport adapter.
+encode one sensor-hub sample for the telemetry transport boundary.
 
-The codec is independent of UART, DMA, queues, and runtime scheduling. This
-milestone does not add a transport adapter or claim physical transport testing.
+The codec remains independent of UART, DMA, queue scheduling, and sink policy.
+The bounded queue and byte-sink contract are documented separately in
+[Telemetry Transport](TELEMETRY_TRANSPORT.md). The application sink is simulated;
+no physical transport testing is claimed.
 
 ## Frame layout
 
@@ -97,13 +99,9 @@ Error results:
 
 ## Deliberate non-goals
 
-This codec-only increment does not implement:
+The frame codec and current simulated transport do not implement:
 
-- UART or another byte-stream adapter
+- physical UART configuration, DMA, baud-rate guarantees, or electrical signaling
 - framing resynchronization between concatenated or partial streams
-- telemetry queues, backpressure, or drop accounting
-- host-side replay tooling
 - cryptographic authentication or encryption
 - physical hardware qualification
-
-Those features require separate design and verification work.

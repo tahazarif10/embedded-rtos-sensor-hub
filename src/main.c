@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <errno.h>
 #include <stdint.h>
 
 #include <zephyr/kernel.h>
@@ -13,6 +14,7 @@
 #include <sensor_hub/acquisition.h>
 #include <sensor_hub/sensor_hub.h>
 #include <sensor_hub/sim_bus.h>
+#include <sensor_hub/telemetry_transport.h>
 
 LOG_MODULE_REGISTER(sensor_hub, LOG_LEVEL_INF);
 
@@ -28,10 +30,18 @@ static struct sensor_hub_sim_bus temp_bus;
 static struct sensor_hub_sim_bus vibration_bus;
 static struct sensor_hub_driver temp_driver;
 static struct sensor_hub_driver vibration_driver;
+static struct sensor_hub_telemetry_transport telemetry_transport;
 
 static const struct sensor_hub_bus_ops sim_bus_ops = {
 	.read = sensor_hub_sim_bus_read,
 };
+
+static int simulated_uart_sink(void *context, const uint8_t *frame, size_t frame_length)
+{
+	ARG_UNUSED(context);
+	LOG_HEXDUMP_DBG(frame, frame_length, "simulated UART-style telemetry frame");
+	return 0;
+}
 
 static int32_t deterministic_value(enum sensor_hub_sensor_id id, uint32_t sequence)
 {
@@ -120,7 +130,15 @@ static void consumer_thread(void *p1, void *p2, void *p3)
 
 	while (true) {
 		k_msgq_get(&sample_queue, &sample, K_FOREVER);
-		(void)sensor_hub_consume(&hub_state, &sample);
+		const int consume_rc = sensor_hub_consume(&hub_state, &sample);
+		if (consume_rc == 0) {
+			const int transport_rc =
+				sensor_hub_telemetry_transport_enqueue(&telemetry_transport, &sample);
+			if (transport_rc != 0 && transport_rc != -ENOSPC) {
+				LOG_WRN("telemetry encode/enqueue failed: seq=%u rc=%d",
+					sample.sequence, transport_rc);
+			}
+		}
 	}
 }
 
@@ -160,17 +178,32 @@ static void telemetry_thread(void *p1, void *p2, void *p3)
 	ARG_UNUSED(p3);
 
 	k_sem_take(&start_sem, K_FOREVER);
+	uint32_t last_report_ms = k_uptime_get_32();
 
 	while (true) {
+		const int process_rc = sensor_hub_telemetry_transport_process_one(
+			&telemetry_transport, K_MSEC(100));
+		if (process_rc != 0 && process_rc != -EAGAIN && process_rc != -EBUSY) {
+			LOG_WRN("telemetry sink failed: rc=%d", process_rc);
+		}
+
+		const uint32_t now_ms = k_uptime_get_32();
+		if ((uint32_t)(now_ms - last_report_ms) < 500U) {
+			continue;
+		}
+		last_report_ms = now_ms;
+
 		struct sensor_hub_metrics metrics;
 		struct sensor_hub_driver_stats temp_stats;
 		struct sensor_hub_driver_stats vibration_stats;
+		struct sensor_hub_telemetry_transport_stats transport_stats;
 
 		sensor_hub_snapshot(&hub_state, &metrics);
 		sensor_hub_driver_snapshot(&temp_driver, &temp_stats);
 		sensor_hub_driver_snapshot(&vibration_driver, &vibration_stats);
+		sensor_hub_telemetry_transport_snapshot(&telemetry_transport, &transport_stats);
 
-		LOG_INF("accepted=%u dropped=%u stale_events=%u q_high=%u temp=%d vib=%d",
+		LOG_INF("accepted=%u dropped=%u stale_events=%u sample_q_high=%u temp=%d vib=%d",
 			metrics.accepted_samples,
 			metrics.dropped_samples,
 			metrics.stale_events,
@@ -184,7 +217,13 @@ static void telemetry_thread(void *p1, void *p2, void *p3)
 			vibration_stats.transfer_attempts,
 			vibration_stats.retry_attempts,
 			vibration_stats.failed_reads);
-		k_sleep(K_MSEC(500));
+		LOG_INF("telemetry enqueued=%u sent=%u q_drop=%u sink_fail=%u depth=%u high=%u",
+			transport_stats.enqueued_frames,
+			transport_stats.sent_frames,
+			transport_stats.queue_drops,
+			transport_stats.sink_failures,
+			transport_stats.queue_depth,
+			transport_stats.queue_high_watermark);
 	}
 }
 
@@ -220,6 +259,13 @@ int main(void)
 		CONFIG_SENSOR_HUB_DRIVER_MAX_RETRIES);
 	if (rc != 0) {
 		LOG_ERR("vibration driver init failed: rc=%d", rc);
+		return rc;
+	}
+
+	rc = sensor_hub_telemetry_transport_init(
+		&telemetry_transport, simulated_uart_sink, NULL);
+	if (rc != 0) {
+		LOG_ERR("telemetry transport init failed: rc=%d", rc);
 		return rc;
 	}
 

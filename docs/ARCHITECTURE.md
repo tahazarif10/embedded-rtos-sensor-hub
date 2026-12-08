@@ -19,7 +19,8 @@ handling.
 | Consumer | Update shared health/telemetry state | thread |
 | Shared state | Protect metrics and last-seen data | `k_mutex` |
 | Supervisor | Detect stale producer heartbeats | thread + software watchdog logic |
-| Telemetry | Emit health and acquisition metrics | thread |
+| Telemetry transport | Queue complete encoded frames and deliver them to a byte sink | fixed `k_msgq` + `k_sem` + `k_mutex` statistics |
+| Telemetry | Drain the transport and emit health/acquisition/transport metrics | thread + sink callback |
 
 ## Acquisition boundary
 
@@ -56,8 +57,10 @@ ceiling and does not permit extended version 1 frames. See
 [Telemetry Frame Format](TELEMETRY_FRAME.md) for the byte layout, CRC coverage,
 rollover rules, and error contracts.
 
-The codec does not add UART, DMA, a telemetry queue, backpressure, or runtime
-integration. Those remain separate milestones.
+The codec is connected to a separate bounded transport layer. The transport
+queue and sink contract are documented in [Telemetry Transport](TELEMETRY_TRANSPORT.md).
+The current application uses a simulated UART-style byte sink only; no physical
+UART, DMA, baud rate, pins, or electrical behavior is claimed.
 
 ## Failure model
 
@@ -74,14 +77,17 @@ The verified v0.2 failure model covers:
 - timestamp regression: rejected without accepting the regressed time baseline
 
 The v0.3 codec adds rejection of malformed frame headers, unsupported versions,
-unknown wire sensor IDs, and CRC mismatches without mutating caller output.
+unknown wire sensor IDs, and CRC mismatches without mutating caller output. The
+v0.3.1 transport adds non-blocking telemetry-queue drops with separate
+high-watermark accounting; a failed sink call consumes only its current frame,
+records the error, and does not corrupt subsequent queued frames.
 
 ## Memory behavior
 
 The application data path uses statically allocated Zephyr kernel objects,
 fixed-size messages, and fixed driver state. The telemetry codec uses a fixed
-19-byte stack buffer and caller-provided output storage. No heap allocation is
-performed by the codec.
+19-byte stack buffer; the transport uses a fixed eight-frame queue embedded in
+its statically allocated state. No heap allocation is performed by either layer.
 
 ## Concurrency
 

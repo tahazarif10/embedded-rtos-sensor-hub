@@ -12,4 +12,5 @@ target_sources(app PRIVATE
   src/acquisition.c
   src/sim_bus.c
   src/telemetry_frame.c
+  src/telemetry_transport.c
 )

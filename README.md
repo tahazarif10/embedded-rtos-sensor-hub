@@ -16,13 +16,15 @@ Physical I2C/SPI timing, sensor accuracy, ISR latency, hardware-watchdog behavio
 
 ## Current status
 
-**v0.2 driver boundary and bus-fault recovery — complete**
+**v0.2 driver boundary and bus-fault recovery — complete**  
+**v0.3 standalone frame codec — complete**  
+**v0.3.1 bounded telemetry transport — implemented on feature branch; hosted CI pending**
 
 Verified engineering scope:
 
 - five statically defined Zephyr threads
-- bounded `k_msgq` sample pipeline
-- startup synchronization with `k_sem`
+- bounded `k_msgq` sample pipeline and a separate eight-frame telemetry queue
+- startup synchronization with `k_sem` and semaphore-driven telemetry wakeup
 - shared metrics protected by `k_mutex`
 - software heartbeat watchdog for stale-sensor detection
 - explicit queue-drop and queue high-watermark accounting
@@ -33,7 +35,7 @@ Verified engineering scope:
 - per-sensor sequence continuity validation with resynchronization
 - timestamp-regression rejection without poisoning the later valid baseline
 - deterministic producer-stall and transient bus-fault injection
-- **12/12 checked-in ztest/Twister cases passing**
+- 12/12 v0.2 baseline Twister cases; v0.3.1 adds five transport regression cases (full PR CI pending)
 - GitHub Actions verification on the PR and merged `main`
 - fixed-size application messages and no application data-path heap allocation
 
@@ -53,7 +55,13 @@ vibration producer ─────>│ SPI-style read + retry  │─┼─> bou
                     protected telemetry                       heartbeat supervisor
                               │
                               v
-                      telemetry reporter
+                   bounded telemetry k_msgq
+                              │
+                              v
+                  simulated UART-style byte sink
+                              │
+                              v
+                   transport counters/reporter
 ```
 
 The I2C/SPI layer is deliberately simulated and testable. It establishes driver contracts and error handling without claiming physical electrical, timing, or peripheral behavior.
@@ -76,6 +84,8 @@ Run the regression suite:
 
 ```bash
 west twister -T tests -p native_sim --inline-logs
+python3 -m unittest discover -s tests/host -v
+python3 scripts/decode_telemetry_frame.py "$(cat tests/fixtures/telemetry_v1.hex)"
 ```
 
 ## Fault injection
@@ -126,7 +136,7 @@ The contribution clarifies the BR/EDR-only scope of Bluetooth HCI status `0x29` 
 
 All timing and behavior claims in this repository are scoped to the checked-in Zephyr/native-simulation configuration. Hardware latency, interrupt response, physical sensor accuracy, hardware-watchdog behavior, physical I2C/SPI behavior, and safety certification remain out of scope until measured on actual hardware.
 
-See [Architecture](docs/ARCHITECTURE.md), [Verification](docs/VERIFICATION.md), [Roadmap](docs/ROADMAP.md), and the cross-portfolio [Engineering Evidence](https://github.com/tahazarif10/tahazarif10/blob/main/EVIDENCE.md).
+See [Architecture](docs/ARCHITECTURE.md), [Telemetry Frame Format](docs/TELEMETRY_FRAME.md), [Telemetry Transport](docs/TELEMETRY_TRANSPORT.md), [Verification](docs/VERIFICATION.md), [Roadmap](docs/ROADMAP.md), and the cross-portfolio [Engineering Evidence](https://github.com/tahazarif10/tahazarif10/blob/main/EVIDENCE.md).
 
 ## Related portfolio work
 
