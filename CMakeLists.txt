@@ -11,4 +11,5 @@ target_sources(app PRIVATE
   src/sensor_hub.c
   src/acquisition.c
   src/sim_bus.c
+  src/telemetry_frame.c
 )
