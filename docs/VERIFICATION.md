@@ -94,7 +94,8 @@ The hosted PR workflow verified:
 - deterministic transient bus-fault build — passed
 - Twister: **2/2 test configurations passed**
 - Twister: **21/21 executed test cases passed (100%)**
-- **0 failed, 0 errored, 0 warnings**
+- **0 failed and 0 errored; Twister reported no warnings**
+- The three application builds each emitted Zephyr's CMake warning that `__ASSERT()` statements are globally enabled; this is expected with the project's assertion-enabled configuration.
 
 ### Codec contract verified by tests
 
