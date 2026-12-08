@@ -65,3 +65,17 @@ jobs:
       - name: Run Twister regression suite
         run: |
           west twister -T tests -p native_sim --inline-logs
+
+  host-decoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Run host-side telemetry decoder tests
+        run: python3 -m unittest discover -s tests/host -v
+
+      - name: Decode checked-in golden frame
+        run: python3 scripts/decode_telemetry_frame.py "$(cat tests/fixtures/telemetry_v1.hex)"

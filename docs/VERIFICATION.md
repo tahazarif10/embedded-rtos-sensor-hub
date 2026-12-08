@@ -111,9 +111,7 @@ The hosted PR workflow verified:
 - encoder destination remains unchanged on failure
 - decoder output remains unchanged on failure
 
-This increment is a standalone codec. It does not add UART, DMA, a telemetry
-queue, backpressure, host-side replay, runtime transport integration, or physical
-hardware qualification.
+This v0.3 increment is the standalone codec. The bounded transport extension is tracked separately below; neither increment claims physical UART, DMA, or hardware qualification.
 
 ## Implementation evidence
 
@@ -140,3 +138,37 @@ The I2C/SPI layer verifies simulated transaction contracts and software error
 handling; it is not physical-bus validation. The evidence above does not establish
 hard real-time guarantees, ISR latency, electrical behavior, physical sensor
 accuracy, hardware watchdog behavior, board-level recovery, or safety certification.
+
+## v0.3.1 — Bounded telemetry transport (PR branch)
+
+Status: **hosted CI passed; maintainer review pending**.
+
+Local verification performed before Zephyr integration:
+
+- Host-side decoder: **9/9 Python unittest cases passed**.
+- Decoder CLI successfully decoded the checked-in 19-byte golden frame.
+- Transport queue/sink smoke test passed against a local Zephyr-kernel API shim with C11 warnings-as-errors.
+- The shim smoke test covered eight-frame saturation, non-blocking -ENOSPC, queue high-watermark, one injected sink failure, and successful delivery of the following frame.
+
+The local shim is not a substitute for Zephyr Twister. The PR adds five native_sim
+ztest cases and a dedicated host-decoder CI job; hosted build, Twister, and
+host-decoder results must pass before this milestone is considered verified.
+
+No physical UART, DMA, board-level timing, or hardware behavior is claimed.
+
+### Hosted PR validation — PR #8
+
+| Gate | Result |
+| --- | --- |
+| Native simulator application build | PASS |
+| Producer-stall injection build | PASS |
+| Transient bus-fault injection build | PASS |
+| Twister configurations | 3 / 3 passed |
+| Twister test cases | 26 / 26 passed |
+| Twister warnings | 0 |
+| Host decoder unit tests | 9 / 9 passed |
+| Golden-frame decoder CLI | PASS |
+
+[GitHub Actions run #48105635401](https://github.com/tahazarif10/embedded-rtos-sensor-hub/actions/runs/48105635401)
+
+No physical UART, DMA, board-level timing, or hardware behavior is claimed.
