@@ -2,7 +2,7 @@
 
 ## v0.1 — RTOS core
 
-- [x] bounded \`k_msgq\` pipeline
+- [x] bounded `k_msgq` pipeline
 - [x] producer/consumer threads
 - [x] semaphore startup synchronization
 - [x] mutex-protected telemetry
@@ -10,7 +10,7 @@
 - [x] deterministic producer-stall injection
 - [x] queue-pressure metrics
 - [x] ztest/Twister regression suite
-- [x] normal + stall-injection \`native_sim\` builds
+- [x] normal + stall-injection `native_sim` builds
 - [x] hosted PR and merged-main CI evidence
 
 ## v0.2 — Driver boundary
@@ -20,7 +20,7 @@
 - [x] bounded retry/error policy with metrics
 - [x] timestamp and sequence integrity checks
 - [x] deterministic bus-fault injection
-- [x] normal + stall + bus-fault \`native_sim\` builds
+- [x] normal + stall + bus-fault `native_sim` builds
 - [x] expanded ztest/Twister regression suite
 - [x] hosted PR and merged-main CI evidence
 
@@ -32,7 +32,7 @@
 - [x] atomic encoder and output-preserving decoder contracts
 - [x] signed-value and unsigned-rollover boundary tests
 - [x] malformed-frame and exact-length rejection tests
-- [x] hosted \`native_sim\` builds and Twister evidence
+- [x] hosted `native_sim` builds and Twister evidence
 
 This v0.3 increment is deliberately limited to a standalone serialization codec.
 UART, backpressure/drop accounting, queue-pressure injection, host-side replay,
